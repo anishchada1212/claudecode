@@ -207,3 +207,77 @@ export function createTextLayer(
     ...options,
   };
 }
+
+// Gradial capability text presets for showcasing features
+export const capabilityPresets: Record<string, {
+  content: string;
+  fontSize: number;
+  fontWeight: number;
+  color?: string;
+  gradient?: {
+    type: "linear" | "radial";
+    colors: string[];
+    angle?: number;
+  };
+}> = {
+  aiGeneration: {
+    content: "AI-Powered Content Generation",
+    fontSize: 42,
+    fontWeight: 700,
+    gradient: {
+      type: "linear",
+      colors: ["#7c3aed", "#3b82f6", "#06b6d4"],
+      angle: 135,
+    },
+  },
+  multiChannel: {
+    content: "Multi-Channel Distribution",
+    fontSize: 38,
+    fontWeight: 600,
+    color: "#ffffff",
+  },
+  brandConsistency: {
+    content: "Brand Consistency at Scale",
+    fontSize: 40,
+    fontWeight: 700,
+    gradient: {
+      type: "linear",
+      colors: ["#f59e0b", "#ef4444", "#ec4899"],
+      angle: 90,
+    },
+  },
+  analytics: {
+    content: "Real-Time Analytics & Insights",
+    fontSize: 36,
+    fontWeight: 600,
+    color: "#06b6d4",
+  },
+  automation: {
+    content: "Workflow Automation",
+    fontSize: 40,
+    fontWeight: 700,
+    color: "#22c55e",
+  },
+  personalization: {
+    content: "1:1 Personalization",
+    fontSize: 44,
+    fontWeight: 700,
+    gradient: {
+      type: "linear",
+      colors: ["#ec4899", "#8b5cf6"],
+      angle: 135,
+    },
+  },
+  integrations: {
+    content: "Enterprise Integrations",
+    fontSize: 38,
+    fontWeight: 600,
+    color: "#ffffff",
+  },
+  collaboration: {
+    content: "Team Collaboration",
+    fontSize: 36,
+    fontWeight: 600,
+    color: "#3b82f6",
+  },
+};

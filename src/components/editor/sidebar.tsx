@@ -34,7 +34,7 @@ import {
 import { useEditorStore } from "@/store/editor-store";
 import { gradientPresets } from "./gradient-background";
 import { workflowPresets } from "./workflow-diagram";
-import { createTextLayer, textAnimationPresets } from "./text-overlay";
+import { createTextLayer, textAnimationPresets, capabilityPresets } from "./text-overlay";
 import { cn } from "@/lib/utils";
 import type { Layer, GradientConfig, AnimationType } from "@/types/editor";
 
@@ -111,16 +111,32 @@ function LayersPanel() {
     selectLayer(id);
   };
 
-  const addWorkflowLayer = () => {
-    const preset = workflowPresets.marketingFunnel;
+  const addCapabilityText = (presetKey: keyof typeof capabilityPresets) => {
+    const preset = capabilityPresets[presetKey];
+    const layer = createTextLayer(preset.content, {
+      startTime: project.currentTime,
+      endTime: Math.min(project.currentTime + 3, project.duration),
+      fontSize: preset.fontSize,
+      fontWeight: preset.fontWeight,
+      color: preset.color || "#ffffff",
+      gradient: preset.gradient,
+      position: { x: 150, y: 200 + Math.random() * 100 },
+      size: { width: 700, height: 80 },
+    });
+    const id = addLayer(layer);
+    selectLayer(id);
+  };
+
+  const addWorkflowLayer = (presetName: keyof typeof workflowPresets = "gradialIntegrations") => {
+    const preset = workflowPresets[presetName];
     const id = addLayer({
       type: "workflow",
-      name: "Marketing Workflow",
+      name: presetName === "gradialIntegrations" ? "Gradial Integrations" : "Marketing Workflow",
       visible: true,
       locked: false,
       opacity: 1,
       position: { x: 100, y: 100 },
-      size: { width: 600, height: 400 },
+      size: { width: 650, height: 500 },
       rotation: 0,
       startTime: project.currentTime,
       endTime: Math.min(project.currentTime + 5, project.duration),
@@ -174,6 +190,9 @@ function LayersPanel() {
     }
   };
 
+  const [showCapabilities, setShowCapabilities] = useState(false);
+  const [showWorkflowOptions, setShowWorkflowOptions] = useState(false);
+
   return (
     <div className="space-y-4">
       {/* Add Layer Buttons */}
@@ -191,7 +210,7 @@ function LayersPanel() {
           variant="secondary"
           size="sm"
           className="flex-col h-auto py-3"
-          onClick={addWorkflowLayer}
+          onClick={() => setShowWorkflowOptions(!showWorkflowOptions)}
         >
           <Workflow className="w-5 h-5 mb-1" />
           <span className="text-xs">Workflow</span>
@@ -205,6 +224,65 @@ function LayersPanel() {
           <Palette className="w-5 h-5 mb-1" />
           <span className="text-xs">Overlay</span>
         </Button>
+      </div>
+
+      {/* Workflow Presets */}
+      {showWorkflowOptions && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          className="space-y-2 p-2 bg-white/5 rounded-lg"
+        >
+          <p className="text-xs text-white/50 font-medium">Workflow Presets</p>
+          <button
+            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
+            onClick={() => { addWorkflowLayer("gradialIntegrations"); setShowWorkflowOptions(false); }}
+          >
+            Gradial Integrations (Adobe, Figma, etc.)
+          </button>
+          <button
+            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
+            onClick={() => { addWorkflowLayer("marketingFunnel"); setShowWorkflowOptions(false); }}
+          >
+            Marketing Funnel
+          </button>
+          <button
+            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
+            onClick={() => { addWorkflowLayer("contentPipeline"); setShowWorkflowOptions(false); }}
+          >
+            Content Pipeline
+          </button>
+        </motion.div>
+      )}
+
+      {/* Quick Capabilities */}
+      <div>
+        <button
+          className="flex items-center justify-between w-full text-xs text-white/50 font-medium mb-2"
+          onClick={() => setShowCapabilities(!showCapabilities)}
+        >
+          <span>Quick Add Capabilities</span>
+          {showCapabilities ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+        </button>
+        {showCapabilities && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="grid grid-cols-2 gap-1"
+          >
+            {Object.entries(capabilityPresets).map(([key, preset]) => (
+              <button
+                key={key}
+                className="text-left p-2 text-xs hover:bg-white/5 rounded-lg transition-colors truncate"
+                onClick={() => addCapabilityText(key as keyof typeof capabilityPresets)}
+                title={preset.content}
+              >
+                {preset.content}
+              </button>
+            ))}
+          </motion.div>
+        )}
       </div>
 
       {/* Layers List */}

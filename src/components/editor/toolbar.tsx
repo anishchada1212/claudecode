@@ -30,7 +30,13 @@ const tools: { id: Tool; icon: typeof MousePointer2; label: string }[] = [
   { id: "hand", icon: Hand, label: "Pan" },
 ];
 
-export function Toolbar() {
+interface ToolbarProps {
+  onExport?: () => void;
+  onImport?: () => void;
+  onSettings?: () => void;
+}
+
+export function Toolbar({ onExport, onImport, onSettings }: ToolbarProps) {
   const {
     editorState,
     setTool,
@@ -121,13 +127,13 @@ export function Toolbar() {
 
         <div className="w-px h-6 bg-white/10 mx-2" />
 
-        <Button variant="ghost" size="icon" title="Import">
+        <Button variant="ghost" size="icon" title="Import" onClick={onImport}>
           <Upload className="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon" title="Export">
+        <Button variant="ghost" size="icon" title="Export" onClick={onExport}>
           <Download className="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon" title="Settings">
+        <Button variant="ghost" size="icon" title="Settings" onClick={onSettings}>
           <Settings className="w-4 h-4" />
         </Button>
       </div>

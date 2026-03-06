@@ -12,12 +12,15 @@ import type { Layer, TextLayer, WorkflowLayer, OverlayLayer, VideoLayer, ImageLa
 
 interface CanvasProps {
   className?: string;
+  onEditLayer?: (layerId: string) => void;
 }
 
-export function Canvas({ className }: CanvasProps) {
-  const { project, editorState, selectLayer } = useEditorStore();
+export function Canvas({ className, onEditLayer }: CanvasProps) {
+  const { project, editorState, selectLayer, updateLayer } = useEditorStore();
   const canvasRef = useRef<HTMLDivElement>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
 
   // Calculate canvas size to fit container while maintaining aspect ratio
   useEffect(() => {
@@ -60,12 +63,21 @@ export function Canvas({ className }: CanvasProps) {
 
     if (!layer.visible || !isVisible) return null;
 
+    const handleDoubleClick = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (layer.type === "text") {
+        setEditingLayerId(layer.id);
+        setEditingContent((layer as TextLayer).content);
+      }
+    };
+
     const commonProps = {
       key: layer.id,
       onClick: (e: React.MouseEvent) => {
         e.stopPropagation();
         selectLayer(layer.id);
       },
+      onDoubleClick: handleDoubleClick,
       className: cn(
         "absolute cursor-pointer transition-shadow",
         isSelected && "ring-2 ring-primary-500 ring-offset-2 ring-offset-transparent"
@@ -82,13 +94,43 @@ export function Canvas({ className }: CanvasProps) {
 
     switch (layer.type) {
       case "text":
+        const textLayer = layer as TextLayer;
+        const isEditing = editingLayerId === layer.id;
+
         return (
           <div {...commonProps}>
-            <TextOverlay
-              layer={layer as TextLayer}
-              currentTime={project.currentTime}
-              className="w-full h-full"
-            />
+            {isEditing ? (
+              <textarea
+                autoFocus
+                className="w-full h-full bg-transparent border-none outline-none resize-none text-white"
+                style={{
+                  fontSize: textLayer.fontSize * scale,
+                  fontWeight: textLayer.fontWeight,
+                  textAlign: textLayer.textAlign,
+                  color: textLayer.color,
+                }}
+                value={editingContent}
+                onChange={(e) => setEditingContent(e.target.value)}
+                onBlur={() => {
+                  updateLayer(layer.id, { content: editingContent });
+                  setEditingLayerId(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setEditingLayerId(null);
+                  } else if (e.key === "Enter" && !e.shiftKey) {
+                    updateLayer(layer.id, { content: editingContent });
+                    setEditingLayerId(null);
+                  }
+                }}
+              />
+            ) : (
+              <TextOverlay
+                layer={textLayer}
+                currentTime={project.currentTime}
+                className="w-full h-full"
+              />
+            )}
           </div>
         );
 

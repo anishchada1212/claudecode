@@ -31,6 +31,12 @@ const iconMap: Record<string, typeof Sparkles> = {
   target: Target,
   action: Zap,
   success: CheckCircle,
+  arrow: ArrowRight,
+  // Brand icons will use first letter as fallback
+  adobe: FileText,
+  figma: Target,
+  salesforce: Users,
+  contentful: FileText,
 };
 
 export function WorkflowDiagram({
@@ -184,6 +190,76 @@ export function WorkflowDiagram({
 
 // Preset workflow templates
 export const workflowPresets = {
+  // Gradial integrations with enterprise tools
+  gradialIntegrations: {
+    nodes: [
+      {
+        id: "gradial",
+        label: "Gradial AI",
+        icon: "ai",
+        position: { x: 250, y: 50 },
+        entranceDelay: 0,
+        size: { width: 160, height: 50 },
+        style: {
+          background: "linear-gradient(135deg, rgba(124, 58, 237, 0.3), rgba(59, 130, 246, 0.3))",
+          borderColor: "rgba(124, 58, 237, 0.5)",
+        },
+      },
+      {
+        id: "adobe",
+        label: "Adobe Creative Cloud",
+        icon: "content",
+        position: { x: 50, y: 180 },
+        entranceDelay: 0.5,
+        size: { width: 180, height: 50 },
+      },
+      {
+        id: "figma",
+        label: "Figma",
+        icon: "target",
+        position: { x: 250, y: 180 },
+        entranceDelay: 0.7,
+        size: { width: 120, height: 50 },
+      },
+      {
+        id: "contentful",
+        label: "Contentful CMS",
+        icon: "content",
+        position: { x: 400, y: 180 },
+        entranceDelay: 0.9,
+        size: { width: 150, height: 50 },
+      },
+      {
+        id: "salesforce",
+        label: "Salesforce",
+        icon: "audience",
+        position: { x: 200, y: 300 },
+        entranceDelay: 1.2,
+        size: { width: 140, height: 50 },
+      },
+      {
+        id: "output",
+        label: "Unified Marketing",
+        icon: "success",
+        position: { x: 200, y: 400 },
+        entranceDelay: 1.6,
+        size: { width: 160, height: 50 },
+        style: {
+          background: "linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(6, 182, 212, 0.2))",
+          borderColor: "rgba(34, 197, 94, 0.4)",
+        },
+      },
+    ],
+    connections: [
+      { id: "c1", from: "gradial", to: "adobe", animated: true },
+      { id: "c2", from: "gradial", to: "figma", animated: true },
+      { id: "c3", from: "gradial", to: "contentful", animated: true },
+      { id: "c4", from: "adobe", to: "salesforce", animated: true },
+      { id: "c5", from: "figma", to: "salesforce", animated: true },
+      { id: "c6", from: "contentful", to: "salesforce", animated: true },
+      { id: "c7", from: "salesforce", to: "output", animated: true },
+    ],
+  },
   marketingFunnel: {
     nodes: [
       {
