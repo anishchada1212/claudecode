@@ -21,6 +21,7 @@ export function Canvas({ className, onEditLayer }: CanvasProps) {
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
+  const [dragging, setDragging] = useState<{ layerId: string; startX: number; startY: number; layerX: number; layerY: number } | null>(null);
 
   // Calculate canvas size to fit container while maintaining aspect ratio
   useEffect(() => {
@@ -55,6 +56,33 @@ export function Canvas({ className, onEditLayer }: CanvasProps) {
   // Scale factor for positioning elements
   const scale = canvasSize.width / project.width;
 
+  // Handle drag
+  useEffect(() => {
+    if (!dragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const deltaX = (e.clientX - dragging.startX) / scale;
+      const deltaY = (e.clientY - dragging.startY) / scale;
+      updateLayer(dragging.layerId, {
+        position: {
+          x: Math.max(0, dragging.layerX + deltaX),
+          y: Math.max(0, dragging.layerY + deltaY),
+        },
+      });
+    };
+
+    const handleMouseUp = () => {
+      setDragging(null);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [dragging, scale, updateLayer]);
+
   const renderLayer = (layer: Layer) => {
     const isSelected = editorState.selectedLayerId === layer.id;
     const isVisible =
@@ -71,6 +99,19 @@ export function Canvas({ className, onEditLayer }: CanvasProps) {
       }
     };
 
+    const handleMouseDown = (e: React.MouseEvent) => {
+      if (layer.locked || editingLayerId === layer.id) return;
+      e.stopPropagation();
+      selectLayer(layer.id);
+      setDragging({
+        layerId: layer.id,
+        startX: e.clientX,
+        startY: e.clientY,
+        layerX: layer.position.x,
+        layerY: layer.position.y,
+      });
+    };
+
     const commonProps = {
       key: layer.id,
       onClick: (e: React.MouseEvent) => {
@@ -78,9 +119,11 @@ export function Canvas({ className, onEditLayer }: CanvasProps) {
         selectLayer(layer.id);
       },
       onDoubleClick: handleDoubleClick,
+      onMouseDown: handleMouseDown,
       className: cn(
-        "absolute cursor-pointer transition-shadow",
-        isSelected && "ring-2 ring-primary-500 ring-offset-2 ring-offset-transparent"
+        "absolute transition-shadow select-none",
+        isSelected && "ring-2 ring-primary-500 ring-offset-2 ring-offset-transparent",
+        layer.locked ? "cursor-not-allowed" : "cursor-move"
       ),
       style: {
         left: layer.position.x * scale,
@@ -265,6 +308,29 @@ export function Canvas({ className, onEditLayer }: CanvasProps) {
         <div className="absolute inset-0">
           {project.layers.map(renderLayer)}
         </div>
+
+        {/* Empty state hint */}
+        {project.layers.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="text-center">
+              <div className="text-white/30 text-lg font-medium mb-2">
+                Your canvas is empty
+              </div>
+              <div className="text-white/20 text-sm">
+                Use the sidebar to add workflows, text, and popups
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Selection hint */}
+        {project.layers.length > 0 && !editorState.selectedLayerId && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none">
+            <div className="px-4 py-2 bg-black/60 rounded-full text-white/60 text-sm">
+              Click an element to select, drag to move, double-click text to edit
+            </div>
+          </div>
+        )}
 
         {/* Safe zone guides */}
         <div className="absolute inset-[5%] border border-dashed border-white/10 pointer-events-none opacity-0 hover:opacity-100 transition-opacity" />

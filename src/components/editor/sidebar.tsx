@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Layers,
   Type,
@@ -18,6 +18,9 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  Sparkles,
+  MessageSquare,
+  Boxes,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -57,17 +60,29 @@ export function Sidebar() {
     (l) => l.id === editorState.selectedLayerId
   );
 
+  // Auto-switch to Properties tab when a layer is selected
+  const [activeTab, setActiveTab] = useState("add");
+
+  useEffect(() => {
+    if (selectedLayer) {
+      setActiveTab("properties");
+    }
+  }, [selectedLayer?.id]);
+
   return (
     <div className="w-80 glass border-l border-white/5 flex flex-col overflow-hidden">
-      <Tabs defaultValue="layers" className="flex-1 flex flex-col">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
         <TabsList className="w-full justify-start gap-1 px-2 pt-2 bg-transparent">
-          <TabsTrigger value="layers" className="flex-1">
-            <Layers className="w-4 h-4 mr-1" />
-            Layers
+          <TabsTrigger value="add" className="flex-1">
+            <Plus className="w-4 h-4 mr-1" />
+            Add
           </TabsTrigger>
-          <TabsTrigger value="properties" className="flex-1">
+          <TabsTrigger value="properties" className="flex-1 relative">
             <Settings2 className="w-4 h-4 mr-1" />
-            Properties
+            Edit
+            {selectedLayer && (
+              <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary-500 rounded-full" />
+            )}
           </TabsTrigger>
           <TabsTrigger value="style" className="flex-1">
             <Palette className="w-4 h-4 mr-1" />
@@ -75,8 +90,8 @@ export function Sidebar() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="layers" className="flex-1 p-3 overflow-y-auto custom-scrollbar">
-          <LayersPanel />
+        <TabsContent value="add" className="flex-1 p-3 overflow-y-auto custom-scrollbar">
+          <AddPanel />
         </TabsContent>
 
         <TabsContent value="properties" className="flex-1 p-3 overflow-y-auto custom-scrollbar">
@@ -91,24 +106,55 @@ export function Sidebar() {
   );
 }
 
-function LayersPanel() {
+function AddPanel() {
   const {
     project,
     editorState,
     addLayer,
-    updateLayer,
-    removeLayer,
-    duplicateLayer,
     selectLayer,
   } = useEditorStore();
 
-  const addTextLayer = () => {
-    const layer = createTextLayer("Add your text here", {
+  const addTextLayer = (content = "Add your text here", isPopup = false) => {
+    const layer = createTextLayer(content, {
       startTime: project.currentTime,
       endTime: Math.min(project.currentTime + 3, project.duration),
+      position: { x: project.width / 2 - 300, y: project.height / 2 - 50 },
+      size: { width: 600, height: isPopup ? 120 : 100 },
     });
     const id = addLayer(layer);
     selectLayer(id);
+  };
+
+  const addPopupTextBox = () => {
+    const id = addLayer({
+      type: "overlay",
+      name: "Text Box",
+      visible: true,
+      locked: false,
+      opacity: 0.95,
+      position: { x: project.width / 2 - 200, y: project.height / 2 - 60 },
+      size: { width: 400, height: 120 },
+      rotation: 0,
+      startTime: project.currentTime,
+      endTime: Math.min(project.currentTime + 3, project.duration),
+      animations: [],
+      effects: [],
+      overlayType: "glass",
+      blurAmount: 16,
+    } as any);
+    selectLayer(id);
+
+    // Also add text inside
+    setTimeout(() => {
+      const textId = addLayer(createTextLayer("Your message here", {
+        startTime: project.currentTime,
+        endTime: Math.min(project.currentTime + 3, project.duration),
+        position: { x: project.width / 2 - 180, y: project.height / 2 - 30 },
+        size: { width: 360, height: 60 },
+        fontSize: 28,
+      }));
+      selectLayer(textId);
+    }, 50);
   };
 
   const addCapabilityText = (presetKey: keyof typeof capabilityPresets) => {
@@ -120,7 +166,7 @@ function LayersPanel() {
       fontWeight: preset.fontWeight,
       color: preset.color || "#ffffff",
       gradient: preset.gradient,
-      position: { x: 150, y: 200 + Math.random() * 100 },
+      position: { x: project.width / 2 - 350, y: project.height / 2 - 40 },
       size: { width: 700, height: 80 },
     });
     const id = addLayer(layer);
@@ -135,7 +181,7 @@ function LayersPanel() {
       visible: true,
       locked: false,
       opacity: 1,
-      position: { x: 100, y: 100 },
+      position: { x: 100, y: 80 },
       size: { width: 650, height: 500 },
       rotation: 0,
       startTime: project.currentTime,
@@ -151,29 +197,123 @@ function LayersPanel() {
         connectionColor: "#7c3aed",
         animated: true,
       },
-    } as Omit<import("@/types/editor").WorkflowLayer, "id">);
+    } as any);
     selectLayer(id);
   };
 
-  const addOverlayLayer = () => {
-    const id = addLayer({
-      type: "overlay",
-      name: "Glass Overlay",
-      visible: true,
-      locked: false,
-      opacity: 0.8,
-      position: { x: 0, y: 0 },
-      size: { width: project.width, height: project.height },
-      rotation: 0,
-      startTime: 0,
-      endTime: project.duration,
-      animations: [],
-      effects: [],
-      overlayType: "glass",
-      blurAmount: 12,
-    } as Omit<import("@/types/editor").OverlayLayer, "id">);
-    selectLayer(id);
-  };
+  return (
+    <div className="space-y-6">
+      {/* Hero section with 3 main primitives */}
+      <div className="text-center pb-4 border-b border-white/10">
+        <h3 className="text-sm font-semibold text-white mb-1">Create Your Video</h3>
+        <p className="text-xs text-white/50">Click to add, then drag to position</p>
+      </div>
+
+      {/* Primary Actions - Big clear buttons */}
+      <div className="space-y-3">
+        <button
+          onClick={() => addWorkflowLayer("gradialIntegrations")}
+          className="w-full p-4 rounded-xl bg-gradient-to-r from-primary-600/20 to-secondary-600/20 border border-primary-500/30 hover:border-primary-500/50 transition-all group text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary-600/30">
+              <Workflow className="w-5 h-5 text-primary-400" />
+            </div>
+            <div>
+              <div className="font-medium text-white">Integration Workflow</div>
+              <div className="text-xs text-white/50">Adobe, Figma, Salesforce, Contentful</div>
+            </div>
+          </div>
+        </button>
+
+        <button
+          onClick={addPopupTextBox}
+          className="w-full p-4 rounded-xl bg-white/5 border border-white/10 hover:border-white/20 transition-all group text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-white/10">
+              <MessageSquare className="w-5 h-5 text-white/70" />
+            </div>
+            <div>
+              <div className="font-medium text-white">Text Popup Box</div>
+              <div className="text-xs text-white/50">Glass card with message</div>
+            </div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => addTextLayer()}
+          className="w-full p-4 rounded-xl bg-white/5 border border-white/10 hover:border-white/20 transition-all group text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-white/10">
+              <Type className="w-5 h-5 text-white/70" />
+            </div>
+            <div>
+              <div className="font-medium text-white">Explainer Text</div>
+              <div className="text-xs text-white/50">Center screen headline</div>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Quick Capability Texts */}
+      <div>
+        <h4 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-3">
+          Quick Add Capabilities
+        </h4>
+        <div className="grid grid-cols-1 gap-2">
+          {Object.entries(capabilityPresets).slice(0, 4).map(([key, preset]) => (
+            <button
+              key={key}
+              className="text-left px-3 py-2 text-sm bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+              onClick={() => addCapabilityText(key as keyof typeof capabilityPresets)}
+            >
+              {preset.content}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Other Workflows */}
+      <div>
+        <h4 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-3">
+          More Workflows
+        </h4>
+        <div className="space-y-2">
+          <button
+            className="w-full text-left px-3 py-2 text-sm bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+            onClick={() => addWorkflowLayer("marketingFunnel")}
+          >
+            Marketing Funnel
+          </button>
+          <button
+            className="w-full text-left px-3 py-2 text-sm bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+            onClick={() => addWorkflowLayer("contentPipeline")}
+          >
+            Content Pipeline
+          </button>
+        </div>
+      </div>
+
+      {/* Layers List */}
+      <div>
+        <h4 className="text-xs font-semibold text-white/70 uppercase tracking-wider mb-3">
+          Layers ({project.layers.length})
+        </h4>
+        <LayersList />
+      </div>
+    </div>
+  );
+}
+
+function LayersList() {
+  const {
+    project,
+    editorState,
+    updateLayer,
+    selectLayer,
+  } = useEditorStore();
 
   const layerIcon = (type: Layer["type"]) => {
     switch (type) {
@@ -185,240 +325,171 @@ function LayersPanel() {
         return <Image className="w-4 h-4" />;
       case "workflow":
         return <Workflow className="w-4 h-4" />;
+      case "overlay":
+        return <MessageSquare className="w-4 h-4" />;
       default:
         return <Layers className="w-4 h-4" />;
     }
   };
 
-  const [showCapabilities, setShowCapabilities] = useState(false);
-  const [showWorkflowOptions, setShowWorkflowOptions] = useState(false);
+  if (project.layers.length === 0) {
+    return (
+      <div className="text-center py-4 text-white/40 text-sm">
+        Add elements above to get started
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      {/* Add Layer Buttons */}
-      <div className="grid grid-cols-3 gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex-col h-auto py-3"
-          onClick={addTextLayer}
-        >
-          <Type className="w-5 h-5 mb-1" />
-          <span className="text-xs">Text</span>
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex-col h-auto py-3"
-          onClick={() => setShowWorkflowOptions(!showWorkflowOptions)}
-        >
-          <Workflow className="w-5 h-5 mb-1" />
-          <span className="text-xs">Workflow</span>
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex-col h-auto py-3"
-          onClick={addOverlayLayer}
-        >
-          <Palette className="w-5 h-5 mb-1" />
-          <span className="text-xs">Overlay</span>
-        </Button>
-      </div>
-
-      {/* Workflow Presets */}
-      {showWorkflowOptions && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          className="space-y-2 p-2 bg-white/5 rounded-lg"
-        >
-          <p className="text-xs text-white/50 font-medium">Workflow Presets</p>
-          <button
-            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
-            onClick={() => { addWorkflowLayer("gradialIntegrations"); setShowWorkflowOptions(false); }}
-          >
-            Gradial Integrations (Adobe, Figma, etc.)
-          </button>
-          <button
-            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
-            onClick={() => { addWorkflowLayer("marketingFunnel"); setShowWorkflowOptions(false); }}
-          >
-            Marketing Funnel
-          </button>
-          <button
-            className="w-full text-left p-2 text-sm hover:bg-white/5 rounded-lg transition-colors"
-            onClick={() => { addWorkflowLayer("contentPipeline"); setShowWorkflowOptions(false); }}
-          >
-            Content Pipeline
-          </button>
-        </motion.div>
-      )}
-
-      {/* Quick Capabilities */}
-      <div>
-        <button
-          className="flex items-center justify-between w-full text-xs text-white/50 font-medium mb-2"
-          onClick={() => setShowCapabilities(!showCapabilities)}
-        >
-          <span>Quick Add Capabilities</span>
-          {showCapabilities ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-        </button>
-        {showCapabilities && (
+    <div className="space-y-1">
+      <AnimatePresence>
+        {[...project.layers].reverse().map((layer) => (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            className="grid grid-cols-2 gap-1"
+            key={layer.id}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className={cn(
+              "flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors",
+              editorState.selectedLayerId === layer.id
+                ? "bg-primary-600/20 border border-primary-500/30"
+                : "hover:bg-white/5"
+            )}
+            onClick={() => selectLayer(layer.id)}
           >
-            {Object.entries(capabilityPresets).map(([key, preset]) => (
-              <button
-                key={key}
-                className="text-left p-2 text-xs hover:bg-white/5 rounded-lg transition-colors truncate"
-                onClick={() => addCapabilityText(key as keyof typeof capabilityPresets)}
-                title={preset.content}
-              >
-                {preset.content}
-              </button>
-            ))}
-          </motion.div>
-        )}
-      </div>
-
-      {/* Layers List */}
-      <div className="space-y-1">
-        <AnimatePresence>
-          {[...project.layers].reverse().map((layer) => (
-            <motion.div
-              key={layer.id}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              className={cn(
-                "flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors",
-                editorState.selectedLayerId === layer.id
-                  ? "bg-primary-600/20 border border-primary-500/30"
-                  : "hover:bg-white/5"
-              )}
-              onClick={() => selectLayer(layer.id)}
+            <div className="text-white/60">{layerIcon(layer.type)}</div>
+            <span className="flex-1 text-sm truncate">{layer.name}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="w-6 h-6 opacity-60 hover:opacity-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                updateLayer(layer.id, { visible: !layer.visible });
+              }}
             >
-              <div className="text-white/60">{layerIcon(layer.type)}</div>
-              <span className="flex-1 text-sm truncate">{layer.name}</span>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-6 h-6 opacity-60 hover:opacity-100"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  updateLayer(layer.id, { visible: !layer.visible });
-                }}
-              >
-                {layer.visible ? (
-                  <Eye className="w-3 h-3" />
-                ) : (
-                  <EyeOff className="w-3 h-3" />
-                )}
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-6 h-6 opacity-60 hover:opacity-100"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  updateLayer(layer.id, { locked: !layer.locked });
-                }}
-              >
-                {layer.locked ? (
-                  <Lock className="w-3 h-3" />
-                ) : (
-                  <Unlock className="w-3 h-3" />
-                )}
-              </Button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {project.layers.length === 0 && (
-          <div className="text-center py-8 text-white/40 text-sm">
-            No layers yet. Add a layer to get started.
-          </div>
-        )}
-      </div>
+              {layer.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            </Button>
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }
 
 function PropertiesPanel({ layer }: { layer?: Layer }) {
-  const { updateLayer, removeLayer, duplicateLayer, addAnimation } = useEditorStore();
+  const { updateLayer, removeLayer, duplicateLayer, addAnimation, selectLayer } = useEditorStore();
 
   if (!layer) {
     return (
-      <div className="text-center py-8 text-white/40 text-sm">
-        Select a layer to edit its properties
+      <div className="text-center py-12">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/5 flex items-center justify-center">
+          <Settings2 className="w-8 h-8 text-white/30" />
+        </div>
+        <p className="text-white/50 text-sm mb-2">No element selected</p>
+        <p className="text-white/30 text-xs">Click an element on the canvas to edit it</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {/* Layer name */}
-      <div>
-        <Input
-          label="Name"
-          value={layer.name}
-          onChange={(e) => updateLayer(layer.id, { name: e.target.value })}
-        />
+      {/* Layer Type Badge & Actions */}
+      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-1 text-xs font-medium bg-primary-600/20 text-primary-400 rounded-md capitalize">
+            {layer.type}
+          </span>
+          <span className="text-sm text-white/60 truncate max-w-32">{layer.name}</span>
+        </div>
+        <div className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="w-8 h-8"
+            onClick={() => duplicateLayer(layer.id)}
+            title="Duplicate"
+          >
+            <Copy className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="w-8 h-8 hover:bg-red-500/20 hover:text-red-400"
+            onClick={() => {
+              removeLayer(layer.id);
+              selectLayer(null);
+            }}
+            title="Delete"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
-      {/* Position */}
-      <div className="grid grid-cols-2 gap-2">
-        <Input
-          label="X"
-          type="number"
-          value={layer.position.x}
-          onChange={(e) =>
-            updateLayer(layer.id, {
-              position: { ...layer.position, x: parseFloat(e.target.value) || 0 },
-            })
-          }
-        />
-        <Input
-          label="Y"
-          type="number"
-          value={layer.position.y}
-          onChange={(e) =>
-            updateLayer(layer.id, {
-              position: { ...layer.position, y: parseFloat(e.target.value) || 0 },
-            })
-          }
-        />
-      </div>
+      {/* Text-specific properties FIRST for text layers */}
+      {layer.type === "text" && (
+        <TextProperties layer={layer as any} />
+      )}
 
-      {/* Size */}
-      <div className="grid grid-cols-2 gap-2">
-        <Input
-          label="Width"
-          type="number"
-          value={layer.size.width}
-          onChange={(e) =>
-            updateLayer(layer.id, {
-              size: { ...layer.size, width: parseFloat(e.target.value) || 0 },
-            })
-          }
-        />
-        <Input
-          label="Height"
-          type="number"
-          value={layer.size.height}
-          onChange={(e) =>
-            updateLayer(layer.id, {
-              size: { ...layer.size, height: parseFloat(e.target.value) || 0 },
-            })
-          }
-        />
-      </div>
+      {/* Workflow-specific properties */}
+      {layer.type === "workflow" && (
+        <WorkflowProperties layer={layer as any} />
+      )}
+
+      {/* Position - collapsible for advanced */}
+      <details className="group">
+        <summary className="flex items-center justify-between cursor-pointer text-sm font-medium text-white/70 py-2">
+          <span>Position & Size</span>
+          <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="space-y-3 pt-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="X"
+              type="number"
+              value={Math.round(layer.position.x)}
+              onChange={(e) =>
+                updateLayer(layer.id, {
+                  position: { ...layer.position, x: parseFloat(e.target.value) || 0 },
+                })
+              }
+            />
+            <Input
+              label="Y"
+              type="number"
+              value={Math.round(layer.position.y)}
+              onChange={(e) =>
+                updateLayer(layer.id, {
+                  position: { ...layer.position, y: parseFloat(e.target.value) || 0 },
+                })
+              }
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="Width"
+              type="number"
+              value={Math.round(layer.size.width)}
+              onChange={(e) =>
+                updateLayer(layer.id, {
+                  size: { ...layer.size, width: parseFloat(e.target.value) || 0 },
+                })
+              }
+            />
+            <Input
+              label="Height"
+              type="number"
+              value={Math.round(layer.size.height)}
+              onChange={(e) =>
+                updateLayer(layer.id, {
+                  size: { ...layer.size, height: parseFloat(e.target.value) || 0 },
+                })
+              }
+            />
+          </div>
+        </div>
+      </details>
 
       {/* Opacity */}
       <div>
@@ -436,36 +507,36 @@ function PropertiesPanel({ layer }: { layer?: Layer }) {
       </div>
 
       {/* Timing */}
-      <div className="grid grid-cols-2 gap-2">
-        <Input
-          label="Start (s)"
-          type="number"
-          step="0.1"
-          value={layer.startTime}
-          onChange={(e) =>
-            updateLayer(layer.id, { startTime: parseFloat(e.target.value) || 0 })
-          }
-        />
-        <Input
-          label="End (s)"
-          type="number"
-          step="0.1"
-          value={layer.endTime}
-          onChange={(e) =>
-            updateLayer(layer.id, { endTime: parseFloat(e.target.value) || 0 })
-          }
-        />
+      <div>
+        <label className="block text-sm font-medium text-white/70 mb-2">
+          Timing
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            label="Start (s)"
+            type="number"
+            step="0.1"
+            value={layer.startTime}
+            onChange={(e) =>
+              updateLayer(layer.id, { startTime: parseFloat(e.target.value) || 0 })
+            }
+          />
+          <Input
+            label="End (s)"
+            type="number"
+            step="0.1"
+            value={layer.endTime}
+            onChange={(e) =>
+              updateLayer(layer.id, { endTime: parseFloat(e.target.value) || 0 })
+            }
+          />
+        </div>
       </div>
-
-      {/* Text-specific properties */}
-      {layer.type === "text" && (
-        <TextProperties layer={layer as any} />
-      )}
 
       {/* Animations */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-white/70">Animations</label>
+          <label className="text-sm font-medium text-white/70">Animation</label>
           <Select
             onValueChange={(value) => {
               const preset = textAnimationPresets[value as keyof typeof textAnimationPresets];
@@ -485,40 +556,51 @@ function PropertiesPanel({ layer }: { layer?: Layer }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          {layer.animations.map((anim) => (
-            <div
-              key={anim.id}
-              className="flex items-center justify-between p-2 bg-white/5 rounded-lg text-sm"
-            >
-              <span className="capitalize">{anim.type}</span>
-              <span className="text-white/40 text-xs">{anim.duration}s</span>
-            </div>
-          ))}
-        </div>
+        {layer.animations.length > 0 && (
+          <div className="space-y-1">
+            {layer.animations.map((anim) => (
+              <div
+                key={anim.id}
+                className="flex items-center justify-between p-2 bg-white/5 rounded-lg text-sm"
+              >
+                <span className="capitalize">{anim.type}</span>
+                <span className="text-white/40 text-xs">{anim.duration}s</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
 
-      {/* Actions */}
-      <div className="flex gap-2 pt-4 border-t border-white/10">
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex-1"
-          onClick={() => duplicateLayer(layer.id)}
-        >
-          <Copy className="w-4 h-4 mr-1" />
-          Duplicate
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          className="flex-1"
-          onClick={() => removeLayer(layer.id)}
-        >
-          <Trash2 className="w-4 h-4 mr-1" />
-          Delete
-        </Button>
+function WorkflowProperties({ layer }: { layer: any }) {
+  const { updateLayer } = useEditorStore();
+
+  return (
+    <div className="p-3 bg-white/5 rounded-lg space-y-3">
+      <div className="text-xs text-white/50 font-medium uppercase tracking-wider">
+        Workflow Nodes
       </div>
+      <div className="space-y-2">
+        {layer.nodes?.map((node: any, index: number) => (
+          <div key={node.id} className="flex items-center gap-2">
+            <input
+              type="text"
+              className="flex-1 px-2 py-1.5 text-sm bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-primary-500"
+              value={node.label}
+              onChange={(e) => {
+                const newNodes = [...layer.nodes];
+                newNodes[index] = { ...node, label: e.target.value };
+                updateLayer(layer.id, { nodes: newNodes });
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-white/40">
+        Edit node labels above. Drag the workflow on canvas to reposition.
+      </p>
     </div>
   );
 }
@@ -527,98 +609,114 @@ function TextProperties({ layer }: { layer: any }) {
   const { updateLayer } = useEditorStore();
 
   return (
-    <>
-      {/* Content */}
-      <div>
-        <label className="block text-sm font-medium text-white/70 mb-1.5">
-          Content
+    <div className="space-y-4">
+      {/* Content - MOST IMPORTANT, highlighted */}
+      <div className="p-3 bg-primary-600/10 border border-primary-500/20 rounded-lg">
+        <label className="block text-sm font-medium text-white mb-2">
+          Edit Text
         </label>
         <textarea
-          className="input-glass w-full h-20 resize-none"
+          className="w-full h-24 px-3 py-2 bg-white/5 border border-white/10 rounded-lg resize-none focus:outline-none focus:border-primary-500 text-white"
           value={layer.content}
           onChange={(e) => updateLayer(layer.id, { content: e.target.value })}
+          placeholder="Type your text here..."
         />
+        <p className="text-xs text-white/40 mt-2">
+          Or double-click the text on canvas to edit inline
+        </p>
       </div>
 
-      {/* Font Size */}
-      <div>
-        <label className="block text-sm font-medium text-white/70 mb-2">
-          Font Size: {layer.fontSize}px
-        </label>
-        <Slider
-          value={[layer.fontSize]}
-          min={12}
-          max={200}
-          step={1}
-          onValueChange={([value]) => updateLayer(layer.id, { fontSize: value })}
-        />
-      </div>
+      {/* Quick Style Options */}
+      <div className="grid grid-cols-2 gap-3">
+        {/* Font Size */}
+        <div>
+          <label className="block text-xs font-medium text-white/60 mb-1.5">
+            Size: {layer.fontSize}px
+          </label>
+          <Slider
+            value={[layer.fontSize]}
+            min={12}
+            max={120}
+            step={2}
+            onValueChange={([value]) => updateLayer(layer.id, { fontSize: value })}
+          />
+        </div>
 
-      {/* Font Weight */}
-      <div>
-        <label className="block text-sm font-medium text-white/70 mb-1.5">
-          Font Weight
-        </label>
-        <Select
-          value={String(layer.fontWeight)}
-          onValueChange={(value) =>
-            updateLayer(layer.id, { fontWeight: parseInt(value) })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="300">Light</SelectItem>
-            <SelectItem value="400">Regular</SelectItem>
-            <SelectItem value="500">Medium</SelectItem>
-            <SelectItem value="600">Semibold</SelectItem>
-            <SelectItem value="700">Bold</SelectItem>
-          </SelectContent>
-        </Select>
+        {/* Font Weight */}
+        <div>
+          <label className="block text-xs font-medium text-white/60 mb-1.5">
+            Weight
+          </label>
+          <Select
+            value={String(layer.fontWeight)}
+            onValueChange={(value) =>
+              updateLayer(layer.id, { fontWeight: parseInt(value) })
+            }
+          >
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="400">Regular</SelectItem>
+              <SelectItem value="500">Medium</SelectItem>
+              <SelectItem value="600">Semibold</SelectItem>
+              <SelectItem value="700">Bold</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Color */}
       <div>
-        <label className="block text-sm font-medium text-white/70 mb-1.5">
+        <label className="block text-xs font-medium text-white/60 mb-1.5">
           Color
         </label>
         <div className="flex gap-2">
           <input
             type="color"
-            value={layer.color}
-            onChange={(e) => updateLayer(layer.id, { color: e.target.value })}
-            className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer"
+            value={layer.color || "#ffffff"}
+            onChange={(e) => updateLayer(layer.id, { color: e.target.value, gradient: undefined })}
+            className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer bg-transparent"
           />
-          <Input
-            value={layer.color}
-            onChange={(e) => updateLayer(layer.id, { color: e.target.value })}
-          />
+          <div className="flex-1 grid grid-cols-5 gap-1">
+            {["#ffffff", "#7c3aed", "#3b82f6", "#22c55e", "#f59e0b"].map((color) => (
+              <button
+                key={color}
+                className={cn(
+                  "w-full h-10 rounded-lg border-2 transition-all",
+                  layer.color === color ? "border-white" : "border-transparent hover:border-white/30"
+                )}
+                style={{ backgroundColor: color }}
+                onClick={() => updateLayer(layer.id, { color, gradient: undefined })}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Text Align */}
       <div>
-        <label className="block text-sm font-medium text-white/70 mb-1.5">
-          Text Align
+        <label className="block text-xs font-medium text-white/60 mb-1.5">
+          Alignment
         </label>
-        <Select
-          value={layer.textAlign}
-          onValueChange={(value) =>
-            updateLayer(layer.id, { textAlign: value as "left" | "center" | "right" })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="left">Left</SelectItem>
-            <SelectItem value="center">Center</SelectItem>
-            <SelectItem value="right">Right</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex gap-1">
+          {(["left", "center", "right"] as const).map((align) => (
+            <button
+              key={align}
+              className={cn(
+                "flex-1 py-2 rounded-lg text-sm transition-colors capitalize",
+                layer.textAlign === align
+                  ? "bg-primary-600/30 text-white"
+                  : "bg-white/5 text-white/60 hover:bg-white/10"
+              )}
+              onClick={() => updateLayer(layer.id, { textAlign: align })}
+            >
+              {align}
+            </button>
+          ))}
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
